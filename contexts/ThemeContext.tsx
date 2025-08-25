@@ -12,6 +12,7 @@ interface ThemeContextType {
     background: string;
     surface: string;
     card: string;
+    card2: string;
     text: string;
     textMuted: string;
     accent: string;
@@ -74,6 +75,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     accent: '#FF3333',
     border: isDark ? '#333333' : '#e5e7eb',
     input: isDark ? '#333333' : '#f3f4f6',
+    card2: isDark ? '#00000000' : '#f3f4f6',
   };
 
   return (

@@ -1,7 +1,18 @@
-import React, { useState, useRef } from 'react';
-import { View, Text, StyleSheet, ScrollView, TextInput, TouchableOpacity, KeyboardAvoidingView, Platform } from 'react-native';
+import React, { useState, useRef, useEffect } from 'react';
+import {
+  View,
+  Text,
+  StyleSheet,
+  ScrollView,
+  TextInput,
+  TouchableOpacity,
+  Keyboard,
+  KeyboardAvoidingView,
+  Platform,
+} from 'react-native';
 import { useTheme } from '@/contexts/ThemeContext';
 import { Send, Mic, Camera, User } from 'lucide-react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 interface Message {
   id: string;
@@ -12,16 +23,34 @@ interface Message {
 
 export default function ChatTab() {
   const { colors } = useTheme();
+  const insets = useSafeAreaInsets();
   const [messages, setMessages] = useState<Message[]>([
     {
       id: '1',
-      text: 'Hello! I\'m Aidly, your AI healthcare assistant. How can I help you today?',
+      text: "Hello! I'm Aidly, your AI healthcare assistant. How can I help you today?",
       isUser: false,
       timestamp: new Date(),
     },
   ]);
   const [inputText, setInputText] = useState('');
   const scrollViewRef = useRef<ScrollView>(null);
+  const [keyboardHeight, setKeyboardHeight] = useState(0);
+
+  useEffect(() => {
+    const showSubscription = Keyboard.addListener('keyboardDidShow', (event) => {
+      setKeyboardHeight(event.endCoordinates.height);
+      scrollViewRef.current?.scrollToEnd({ animated: true });
+    });
+
+    const hideSubscription = Keyboard.addListener('keyboardDidHide', () => {
+      setKeyboardHeight(0);
+    });
+
+    return () => {
+      showSubscription.remove();
+      hideSubscription.remove();
+    };
+  }, []);
 
   const sendMessage = () => {
     if (inputText.trim() === '') return;
@@ -33,24 +62,21 @@ export default function ChatTab() {
       timestamp: new Date(),
     };
 
-    setMessages(prev => [...prev, userMessage]);
+    setMessages((prev) => [...prev, userMessage]);
     setInputText('');
 
-    // Simulate AI response
     setTimeout(() => {
       const aiResponse: Message = {
         id: (Date.now() + 1).toString(),
-        text: 'I understand your concern. Based on what you\'ve described, I recommend consulting with a healthcare professional for a proper diagnosis. In the meantime, here are some general suggestions...',
+        text: "I understand your concern. Based on what you've described, I recommend consulting with a healthcare professional for a proper diagnosis. In the meantime, here are some general suggestions...",
         isUser: false,
         timestamp: new Date(),
       };
-      setMessages(prev => [...prev, aiResponse]);
+      setMessages((prev) => [...prev, aiResponse]);
+      scrollViewRef.current?.scrollToEnd({ animated: true });
     }, 1500);
 
-    // Scroll to bottom
-    setTimeout(() => {
-      scrollViewRef.current?.scrollToEnd({ animated: true });
-    }, 100);
+    setTimeout(() => scrollViewRef.current?.scrollToEnd({ animated: true }), 100);
   };
 
   const MessageBubble = ({ message }: { message: Message }) => (
@@ -82,20 +108,25 @@ export default function ChatTab() {
     </View>
   );
 
+  // Adjust this value based on your actual tab bar height
+  const TAB_BAR_HEIGHT = 60;
+
   return (
-    <KeyboardAvoidingView 
-      style={[styles.container, { backgroundColor: colors.background }]}
-      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-    >
-      <View style={styles.header}>
+    <View style={[styles.container, { backgroundColor: colors.background }]}>
+      {/* Header */}
+      <View style={[styles.header, { paddingTop: insets.top + 20 }]}>
         <View style={styles.chatHeader}>
           <View style={styles.aiInfo}>
-            <View style={[styles.aiAvatarHeader, { backgroundColor: colors.accent }]}>
+            <View
+              style={[styles.aiAvatarHeader, { backgroundColor: colors.accent }]}
+            >
               <Text style={styles.avatarTextHeader}>A</Text>
             </View>
             <View>
               <Text style={[styles.aiName, { color: colors.text }]}>Aidly AI</Text>
-              <Text style={[styles.aiStatus, { color: colors.textMuted }]}>Online</Text>
+              <Text style={[styles.aiStatus, { color: colors.textMuted }]}>
+                Online
+              </Text>
             </View>
           </View>
           <TouchableOpacity style={styles.headerButton}>
@@ -104,44 +135,82 @@ export default function ChatTab() {
         </View>
       </View>
 
+      {/* Messages */}
       <ScrollView
         ref={scrollViewRef}
         style={styles.messagesContainer}
-        contentContainerStyle={styles.messagesContent}
+        contentContainerStyle={[
+          styles.messagesContent,
+          { 
+            paddingBottom: keyboardHeight > 0 
+              ? keyboardHeight + 80 // Extra space when keyboard is open
+              : TAB_BAR_HEIGHT + 80 // Space for tab bar when keyboard is closed
+          },
+        ]}
         showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+        onContentSizeChange={() => scrollViewRef.current?.scrollToEnd({ animated: true })}
       >
         {messages.map((message) => (
           <MessageBubble key={message.id} message={message} />
         ))}
       </ScrollView>
 
-      <View style={[styles.inputContainer, { backgroundColor: colors.card, borderColor: colors.border }]}>
-        <TouchableOpacity style={styles.inputButton}>
-          <Mic size={20} color={colors.textMuted} />
-        </TouchableOpacity>
-        
-        <TextInput
-          style={[styles.textInput, { color: colors.text }]}
-          placeholder="Type your message..."
-          placeholderTextColor={colors.textMuted}
-          value={inputText}
-          onChangeText={setInputText}
-          multiline
-          maxLength={500}
-        />
-        
-        <TouchableOpacity style={styles.inputButton}>
-          <Camera size={20} color={colors.textMuted} />
-        </TouchableOpacity>
-        
-        <TouchableOpacity
-          style={[styles.sendButton, { backgroundColor: colors.accent }]}
-          onPress={sendMessage}
+      {/* Input Container - Fixed at bottom */}
+      <KeyboardAvoidingView
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        keyboardVerticalOffset={Platform.select({
+          ios: TAB_BAR_HEIGHT + insets.bottom,
+          android: 0,
+        })}
+        style={[
+          styles.inputContainerWrapper,
+          {
+            bottom: keyboardHeight > 0 ? keyboardHeight : TAB_BAR_HEIGHT,
+          },
+        ]}
+      >
+        <View
+          style={[
+            styles.inputContainer,
+            {
+              backgroundColor: colors.card,
+              borderColor: colors.border,
+            },
+          ]}
         >
-          <Send size={16} color="#ffffff" />
-        </TouchableOpacity>
-      </View>
-    </KeyboardAvoidingView>
+          <TouchableOpacity style={styles.inputButton}>
+            <Mic size={20} color={colors.textMuted} />
+          </TouchableOpacity>
+
+          <TextInput
+            style={[styles.textInput, { color: colors.text }]}
+            placeholder="Type your message..."
+            placeholderTextColor={colors.textMuted}
+            value={inputText}
+            onChangeText={setInputText}
+            multiline
+            maxLength={500}
+            onFocus={() => {
+              setTimeout(() => {
+                scrollViewRef.current?.scrollToEnd({ animated: true });
+              }, 100);
+            }}
+          />
+
+          <TouchableOpacity style={styles.inputButton}>
+            <Camera size={20} color={colors.textMuted} />
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={[styles.sendButton, { backgroundColor: colors.accent }]}
+            onPress={sendMessage}
+          >
+            <Send size={16} color="#fff" />
+          </TouchableOpacity>
+        </View>
+      </KeyboardAvoidingView>
+    </View>
   );
 }
 
@@ -151,7 +220,6 @@ const styles = StyleSheet.create({
   },
   header: {
     paddingHorizontal: 24,
-    paddingTop: 60,
     paddingBottom: 16,
   },
   chatHeader: {
@@ -193,7 +261,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 24,
   },
   messagesContent: {
-    paddingBottom: 16,
+    paddingTop: 16,
   },
   messageBubble: {
     flexDirection: 'row',
@@ -236,24 +304,36 @@ const styles = StyleSheet.create({
     fontFamily: 'Inter-Regular',
     lineHeight: 20,
   },
+  inputContainerWrapper: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    paddingHorizontal: 16,
+  },
   inputContainer: {
     flexDirection: 'row',
-    alignItems: 'flex-end',
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    borderTopWidth: 1,
-    gap: 8,
-  },
-  inputButton: {
-    padding: 8,
+    alignItems: 'center',
+    borderWidth: 1,
+    borderRadius: 30,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    gap: 6,
+    shadowColor: '#000',
+    shadowOpacity: 0.1,
+    shadowRadius: 6,
+    elevation: 3,
+    marginBottom: 50
   },
   textInput: {
     flex: 1,
-    maxHeight: 100,
     fontSize: 16,
     fontFamily: 'Inter-Regular',
-    paddingVertical: 8,
-    paddingHorizontal: 12,
+    paddingVertical: 6,
+    maxHeight: 120,
+  },
+  inputButton: {
+    padding: 6,
+    borderRadius: 20,
   },
   sendButton: {
     width: 36,

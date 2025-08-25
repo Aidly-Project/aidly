@@ -11,8 +11,9 @@ export default function TabLayout() {
     <Tabs
       screenOptions={{
         headerShown: false,
+        tabBarHideOnKeyboard: true,
         tabBarStyle: {
-          backgroundColor: colors.card,
+          backgroundColor: colors.card2,
           position: 'absolute',
           bottom: 0, // stick to bottom
           left: 0,
