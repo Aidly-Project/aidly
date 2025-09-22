@@ -5,6 +5,7 @@ import { useTheme } from '@/contexts/ThemeContext';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { ArrowLeft } from 'lucide-react-native';
+import { updateMe } from '@/lib/auth';
 
 export default function EditInfo() {
   const router = useRouter();
@@ -15,9 +16,13 @@ export default function EditInfo() {
     password: '',
   });
 
-  const handleSaveChanges = () => {
-    // TODO: Implement save logic
-    router.back();
+  const handleSaveChanges = async () => {
+    try {
+      await updateMe({ fullName: formData.fullName, email: formData.email });
+      router.back();
+    } catch (e) {
+      console.error(e);
+    }
   };
 
   return (

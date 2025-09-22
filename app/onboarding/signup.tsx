@@ -5,6 +5,7 @@ import { useTheme } from '@/contexts/ThemeContext';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { ArrowLeft } from 'lucide-react-native';
+import { signup as apiSignup } from '@/lib/auth';
 
 export default function SignUp() {
   const router = useRouter();
@@ -17,10 +18,25 @@ export default function SignUp() {
     confirmPassword: '',
   });
   const [agreeTerms, setAgreeTerms] = useState(false);
+  const [error, setError] = useState('');
 
-  const handleSignUp = () => {
-    // TODO: Implement signup logic
-    router.push('/onboarding/language');
+  const handleSignUp = async () => {
+    try {
+      setError('');
+      if (formData.password !== formData.confirmPassword){
+      setError('Passwords do not match');
+      return;
+      }
+      if (!agreeTerms) {
+        setError('Please agree to the terms and conditions');
+        return;
+      }
+      await apiSignup({ fullName: formData.fullName, email: formData.email, username: formData.username, password: formData.password });
+      router.push('/onboarding/language');
+    } catch (e: any) {
+      setError(e.message || 'Signup failed. Please try again.');
+      console.error('Signup error:', e);
+    }
   };
 
   return (

@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { ArrowLeft, Gift, Copy } from 'lucide-react-native';
 import * as Haptics from 'expo-haptics';
+import { apiFetch } from '@/lib/api';
 
 export default function InviteFriends() {
   const router = useRouter();
@@ -15,12 +16,14 @@ export default function InviteFriends() {
 
   const handleInvite = async () => {
     if (friendEmail.trim() === '') return;
-
-    // TODO: Implement invite logic
-    setFriendEmail('');
-    
-    if (Platform.OS !== 'web') {
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    try {
+      await apiFetch('/api/health/ping'); // placeholder call
+      setFriendEmail('');
+      if (Platform.OS !== 'web') {
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      }
+    } catch (e) {
+      console.error(e);
     }
   };
 

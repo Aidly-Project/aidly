@@ -5,6 +5,7 @@ import { useTheme } from '@/contexts/ThemeContext';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { ArrowLeft } from 'lucide-react-native';
+import { login as apiLogin } from '@/lib/auth';
 
 export default function Login() {
   const router = useRouter();
@@ -15,9 +16,13 @@ export default function Login() {
   });
   const [rememberMe, setRememberMe] = useState(false);
 
-  const handleLogin = () => {
-    // TODO: Implement login logic
-    router.push('/(tabs)/home');
+  const handleLogin = async () => {
+    try {
+      await apiLogin({ email: formData.email, password: formData.password });
+      router.push('/(tabs)/home');
+    } catch (e) {
+      console.error(e);
+    }
   };
 
   return (

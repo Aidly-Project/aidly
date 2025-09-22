@@ -13,6 +13,7 @@ import {
 import { useTheme } from '@/contexts/ThemeContext';
 import { Send, Mic, Camera, User } from 'lucide-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { apiFetch } from '@/lib/api';
 
 interface Message {
   id: string;
@@ -52,7 +53,7 @@ export default function ChatTab() {
     };
   }, []);
 
-  const sendMessage = () => {
+  const sendMessage = async () => {
     if (inputText.trim() === '') return;
 
     const userMessage: Message = {
@@ -65,16 +66,19 @@ export default function ChatTab() {
     setMessages((prev) => [...prev, userMessage]);
     setInputText('');
 
-    setTimeout(() => {
+    try {
+      const res = await apiFetch('/api/chat', { method: 'POST', body: JSON.stringify({ text: userMessage.text }) });
       const aiResponse: Message = {
         id: (Date.now() + 1).toString(),
-        text: "I understand your concern. Based on what you've described, I recommend consulting with a healthcare professional for a proper diagnosis. In the meantime, here are some general suggestions...",
+        text: res.ai?.text || '...',
         isUser: false,
         timestamp: new Date(),
       };
       setMessages((prev) => [...prev, aiResponse]);
       scrollViewRef.current?.scrollToEnd({ animated: true });
-    }, 1500);
+    } catch (e) {
+      console.error(e);
+    }
 
     setTimeout(() => scrollViewRef.current?.scrollToEnd({ animated: true }), 100);
   };

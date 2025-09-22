@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/Button';
 import * as Haptics from 'expo-haptics';
 import * as ImagePicker from 'expo-image-picker';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { apiUpload } from '@/lib/api';
 
 export default function SymptomAnalysis() {
   const { colors } = useTheme();
@@ -56,14 +57,21 @@ export default function SymptomAnalysis() {
         }
 
         setIsAnalyzing(true);
-        setTimeout(() => {
+        try {
+          const form = new FormData();
+          form.append('image', {
+            // @ts-ignore
+            uri: result.assets[0].uri,
+            name: 'symptom.jpg',
+            type: 'image/jpeg',
+          });
+          await apiUpload('/api/symptoms/analyze', form);
           setIsAnalyzing(false);
-          Alert.alert(
-            'Analysis Complete',
-            'Image uploaded and analyzed successfully. Please consult a professional for diagnosis.',
-            [{ text: 'OK' }]
-          );
-        }, 1500);
+          Alert.alert('Analysis Complete', 'Image uploaded and analyzed successfully. Please consult a professional for diagnosis.', [{ text: 'OK' }]);
+        } catch (err) {
+          setIsAnalyzing(false);
+          Alert.alert('Error', 'Upload failed');
+        }
       }
     } catch (e) {
       console.error('Image pick error', e);
